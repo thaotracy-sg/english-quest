@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pip's English Quest</title>
+<meta name="claude:search" content="A game-like 20-day English listening and speaking quest for a beginner teenager. Each day opens a short mission with words to practise, a listening video, a shadowing script read aloud by the browser, and a 1-minute speaking challenge. Finishing missions earns XP, levels, streaks, personal records and badges, Duolingo style, with a penguin buddy. Progress is saved in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf6ff,#061a2e);--card:light-dark(#ffffff,#0c2a47);--ink:light-dark(#0b2540,#e8f4ff);--soft:light-dark(#5b7391,#9fbcd8);
+--sea:#0b3d6b;--sea2:#11528f;--ice:#cfeaff;--sun:#ffc23c;--coral:#ff5d73;--mint:#2bc48a;--line:light-dark(#d4e6f7,#1d4168)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 16px;font-weight:800;background:var(--sea2);color:#fff;box-shadow:0 4px 0 #082a4a}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #082a4a}
+button.ghost{background:transparent;color:var(--ink);box-shadow:none;border:2px solid var(--line)}
+button.sun{background:var(--sun);color:#3a2600;box-shadow:0 4px 0 #c98a00}
+button.coral{background:var(--coral);box-shadow:0 4px 0 #b8304a}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,textarea{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);color:var(--ink);width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+/* top band */
+.top{background:linear-gradient(180deg,var(--sea),#0e4c84);color:#fff;padding:18px 0 26px;position:relative;overflow:hidden}
+.top:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;background:var(--bg);clip-path:polygon(0 60%,8% 30%,17% 70%,28% 25%,40% 65%,52% 20%,63% 60%,75% 28%,86% 70%,95% 35%,100% 55%,100% 100%,0 100%)}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+.pipbox{display:flex;gap:14px;align-items:flex-end}
+.pip{width:clamp(110px,18vw,170px);flex:none}
+.bubble{background:#fff;color:#0b2540;border-radius:20px;padding:14px 16px;position:relative;font-weight:600;white-space:pre-line;font-size:15px;max-height:280px;overflow:auto}
+.bubble:before{content:"";position:absolute;left:-12px;bottom:26px;border:8px solid transparent;border-right:12px solid #fff}
+.title{font-size:clamp(30px,5vw,48px);margin-bottom:6px}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#cfe6ff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 12px}
+.stat .big{font-size:30px;color:var(--sun)}
+.stat small{display:block;color:#cfe6ff;font-weight:600}
+.xpbar{height:16px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:12px 0 4px}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),#ffdf7e);border-radius:99px;transition:width .6s}
+.lvl{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:#dff0ff;gap:8px;flex-wrap:wrap}
+/* path */
+.path{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 4px 14px}
+.dot{flex:none;scroll-snap-align:center;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;font-size:20px;background:var(--card);color:var(--soft);border:3px solid var(--line);box-shadow:0 4px 0 var(--line);padding:0;min-height:0}
+.dot.w{border-radius:18px;width:66px}
+.dot.done{background:var(--sun);color:#3a2600;border-color:#e9a400;box-shadow:0 4px 0 #c98a00}
+.dot.frozen{background:var(--ice);color:#11528f;border-color:#8cc8f5}
+.dot.missed{background:light-dark(#eef1f5,#132c45);color:#9aa9b9;text-decoration:line-through}
+.dot.today{outline:4px solid var(--coral);outline-offset:3px}
+.dot.sel{transform:translateY(-4px)}
+.legend{color:var(--soft);font-size:14px;margin:0 0 6px}
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:8px 0 40px}
+.card{background:var(--card);border-radius:22px;padding:20px;border:2px solid var(--line)}
+.mhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.mhead h2{font-size:clamp(26px,3.6vw,36px)}
+.tag{display:inline-block;background:var(--sea2);color:#fff;border-radius:99px;padding:2px 12px;font-weight:800;font-size:14px}
+.tag.sun{background:var(--sun);color:#3a2600}.tag.coral{background:var(--coral)}
+.step{border-top:2px dashed var(--line);padding:14px 0;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.chk{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);background:transparent;box-shadow:none;padding:0;color:transparent;font-size:22px}
+.chk.on{background:var(--mint);border-color:var(--mint);color:#fff}
+.step h3{font-size:22px;margin-bottom:4px}
+.words{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.word{background:light-dark(#fff3cf,#3b3110);border:2px solid var(--sun);border-radius:12px;padding:4px 12px;font-weight:800;min-height:40px;color:var(--ink);box-shadow:none}
+.script{background:light-dark(#f2f9ff,#0a2239);border-radius:14px;padding:10px 12px;margin:8px 0}
+.line{display:flex;gap:8px;align-items:center;padding:4px 0}
+.line button{min-height:36px;padding:2px 10px;font-size:14px;box-shadow:none;background:transparent;color:var(--sea2);border:2px solid var(--line)}
+.line span{font-size:17px;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.timer{font-family:"Baloo 2";font-size:44px;font-weight:800;color:var(--coral);min-width:3ch}
+.frames{color:var(--soft);font-style:italic}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.nums label{font-size:13px;font-weight:800;color:var(--soft)}
+.done-msg{background:var(--mint);color:#fff;border-radius:16px;padding:12px 16px;font-weight:800;margin-top:10px}
+.lock{background:light-dark(#fff1f3,#3a1520);border-radius:16px;padding:12px 16px;font-weight:700;margin-top:10px}
+.boss{background:linear-gradient(135deg,#2b0f45,#5b1d6e);color:#fff;border-radius:16px;padding:12px 16px;margin:8px 0}
+/* side */
+.side{display:grid;gap:20px;align-content:start}
+.side h2{font-size:26px;margin-bottom:10px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.rec b{font-family:"Baloo 2";font-size:26px;color:var(--coral)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.badge{text-align:center;border-radius:16px;padding:10px 6px;border:2px dashed var(--line);font-size:13px;font-weight:700;color:var(--soft)}
+.badge .e{font-size:34px;filter:grayscale(1);opacity:.35;display:block}
+.badge.got{border:2px solid var(--sun);background:light-dark(#fff8e1,#33290c);color:var(--ink)}
+.badge.got .e{filter:none;opacity:1}
+.lmap{display:grid;gap:6px}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:12px}
+.lrow.got{background:light-dark(#e3f8ee,#0f3a2c)}
+.lrow.cur{outline:3px solid var(--sun)}
+.lrow .n{font-family:"Baloo 2";font-weight:800;font-size:20px;width:2ch;text-align:center}
+details{margin-top:4px}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.small{font-size:14px;color:var(--soft)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(3,15,30,.6);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.mbox{background:var(--card);border-radius:26px;padding:24px;max-width:420px;width:100%;text-align:center;border:3px solid var(--sun)}
+.mbox h2{font-size:34px;margin:8px 0}
+.mbox .pip{width:120px;margin:0 auto;display:block;animation:hop .7s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-10px) rotate(3deg)}}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:10;animation:fall 2.2s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.mbox .pip,.conf{animation:none}.conf{display:none}.xpbar i{transition:none}}
+@media(max-width:900px){.hero,.main{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.pipbox{flex-direction:column;align-items:flex-start}.bubble:before{display:none}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat .big{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap hero">
+  <div class="pipbox">
+   <svg class="pip" viewBox="0 0 160 190" aria-label="Pip the penguin">
+    <ellipse cx="80" cy="182" rx="46" ry="7" fill="rgba(0,0,0,.25)"/>
+    <path d="M80 10c-38 0-58 34-58 78 0 50 22 88 58 88s58-38 58-88c0-44-20-78-58-78z" fill="#13253d"/>
+    <path d="M80 52c-26 0-40 26-40 56 0 38 16 62 40 62s40-24 40-62c0-30-14-56-40-56z" fill="#fff"/>
+    <path d="M24 96c-14 10-20 30-14 44 10-4 18-16 20-30z" fill="#13253d"/><path d="M136 96c14 10 20 30 14 44-10-4-18-16-20-30z" fill="#13253d"/>
+    <circle cx="64" cy="66" r="11" fill="#fff"/><circle cx="96" cy="66" r="11" fill="#fff"/>
+    <circle cx="66" cy="68" r="6" fill="#13253d"/><circle cx="94" cy="68" r="6" fill="#13253d"/>
+    <circle cx="68" cy="66" r="2" fill="#fff"/><circle cx="96" cy="66" r="2" fill="#fff"/>
+    <ellipse cx="52" cy="84" rx="7" ry="4" fill="#ff9fb0"/><ellipse cx="108" cy="84" rx="7" ry="4" fill="#ff9fb0"/>
+    <path d="M70 80l10 12 10-12z" fill="#ffb02e"/>
+    <path d="M50 30c10-18 50-18 60 0-18-6-42-6-60 0z" fill="#ff5d73"/><circle cx="80" cy="12" r="7" fill="#ffc23c"/>
+    <path d="M56 172c-10 0-16 6-14 10h24c2-4-2-10-10-10zM104 172c10 0 16 6 14 10H94c-2-4 2-10 10-10z" fill="#ffb02e"/>
+   </svg>
+   <div class="bubble" id="bubble"></div>
+  </div>
+  <div>
+   <h1 class="title">Pip's English Quest</h1>
+   <div class="who"><span id="pname"></span> · <span id="dates"></span></div>
+   <div class="stats">
+    <div class="stat"><span class="big" id="sxp">0</span><small>Total XP</small></div>
+    <div class="stat"><span class="big" id="sstreak">0</span><small>Day streak 🔥</small></div>
+    <div class="stat"><span class="big" id="sdone">0</span><small>Missions of 20</small></div>
+   </div>
+   <div class="xpbar"><i id="xpfill" style="width:0"></i></div>
+   <div class="lvl"><span id="lvlnow"></span><span id="lvlnext"></span></div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <p class="legend">Your 20-day path. Gold = done, blue = streak freeze, red ring = today. Tap a day to look at it.</p>
+ <div class="path" id="path"></div>
+ <div class="main">
+  <section class="card" id="mission"></section>
+  <aside class="side">
+   <section class="card"><h2>Personal records</h2><div class="rec" id="records"></div></section>
+   <section class="card"><h2>Badges</h2><div class="badges" id="badges"></div></section>
+   <section class="card"><h2>Level map</h2><div class="lmap" id="lmap"></div></section>
+   <section class="card">
+    <h2>Parent corner</h2>
+    <div class="small">Progress is saved in this browser only. Use the same phone or tablet every day, and make a backup now and then.</div>
+    <details><summary>Settings</summary>
+     <label class="small">Player name</label><input id="iname" maxlength="30">
+     <label class="small">Day 1 date (change it if you start later)</label><input id="istart" type="date">
+     <div class="row"><button id="savecfg">Save settings</button></div>
+    </details>
+    <details><summary>Backup and restore</summary>
+     <div class="row"><button class="ghost" id="copyb">Copy backup code</button></div>
+     <textarea id="backup" rows="4" placeholder="Paste a backup code here to restore it"></textarea>
+     <div class="row"><button class="ghost" id="restore">Restore from code</button><span class="small" id="bmsg"></span></div>
+    </details>
+    <details><summary>Start over</summary>
+     <p class="small">This deletes all progress in this browser.</p>
+     <button class="coral" id="reset">Delete all progress</button>
+    </details>
+   </section>
+  </aside>
+ </div>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox">
+ <svg class="pip" viewBox="0 0 160 190" aria-hidden="true"></svg>
+ <div id="mbody"></div>
+ <div class="row" style="justify-content:center"><button class="sun" id="mclose">Yay! 🎉</button></div>
+</div></div>
+
+<script>
+{
+const C = {"start": "2026-12-21", "days": [{"day": 1, "date": "2026-12-21", "date_label": "Mon 21 Dec", "week": 1, "kind": "check", "theme": "🎯 LEVEL CHECK – Where am I starting?", "words": [], "listen": "Starting Check Part A (see 03_Starting_and_Final_Check.docx). Parent plays the audio.", "shadow": [], "speak": "Starting Check Part B: read aloud + 3 questions + 1-minute talk. RECORD IT on the phone and keep the file. You will need it on Day 20!", "frames": [], "bonus": "No pressure! This is not a school test. It's your 'before' photo. 📸", "morning_message": "Good morning, superstar! ☀️ I'm Pip 🐧, your English buddy for the next 20 days.\nToday is DAY 1: the Level Check. It's only 15 minutes and there is NO wrong answer. We just want a 'before' photo of your English so we can see how much you grow. 📸\nReady? Ask Mom to press play! 🎧\nReward: +20 XP and your first badge 🔥 First Flame!", "xp": 20, "minutes": 15}, {"day": 2, "date": "2026-12-22", "date_label": "Tue 22 Dec", "week": 1, "kind": "weekday", "theme": "All About Me 🙋‍♀️", "words": ["introduce", "live", "favourite"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 1 'Welcome!'. Watch once with no subtitles, then once with English subtitles. Q: What is the woman's name? Where does she live now?", "shadow": ["Hi! My name is ___.", "I'm thirteen years old.", "I live in ___ with my family.", "I like music, and I love milk tea.", "Nice to meet you!"], "speak": "1-Minute Challenge: Introduce yourself.", "frames": ["My name is …", "I'm … years old.", "I live in …", "I like … because …", "In my free time, I …"], "bonus": "Say your intro in 30 seconds without stopping. Can you do it twice?", "morning_message": "Ding ding! 🔔 Day 2 is open!\nToday's mission: ALL ABOUT ME 🙋‍♀️\n🎧 Listen: VOA Lesson 1\n🦜 Shadow: 5 lines about you\n🗣️ 1-minute talk: introduce yourself\nMagic words: introduce · live · favourite\nTip: say the last sound! like-S, live-S 🐍\n+10 XP waiting for you! Go go go! 💪", "xp": 10, "minutes": 15}, {"day": 3, "date": "2026-12-23", "date_label": "Wed 23 Dec", "week": 1, "kind": "weekday", "theme": "My Family 👨‍👩‍👧‍👦", "words": ["parents", "younger / older", "look like"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 2. Q: Who does Anna talk to? Write down 2 new words you hear.", "shadow": ["There are four people in my family.", "My dad works in an office.", "My mom is kind and funny.", "I have one younger brother.", "He likes playing games."], "speak": "1-Minute Challenge: Talk about your family.", "frames": ["There are … people in my family.", "My … is … (kind / funny / strict).", "He / She likes …", "We often … together."], "bonus": "Describe one family member in 5 sentences. Can Mom guess who it is?", "morning_message": "Good morning! 🌅 Pip here 🐧\nDay 3: MY FAMILY 👨‍👩‍👧‍👦\nYesterday you did it. Today we make it a 🔥 streak!\nMagic words: parents · younger · look like\nTiny secret: 'parentS', 'brotherS' – hiss the S! 🐍\nBeat yesterday's word count and get +5 bonus XP ⚡", "xp": 10, "minutes": 15}, {"day": 4, "date": "2026-12-24", "date_label": "Thu 24 Dec", "week": 1, "kind": "weekday", "theme": "My Morning Routine ⏰", "words": ["wake up", "brush my teeth", "have breakfast"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 3. Q: Who is in the story? What happens? Write 3 words you hear clearly.", "shadow": ["I wake up at six o'clock.", "I brush my teeth and wash my face.", "Then I practise English for fifteen minutes.", "I have breakfast at half past six.", "I go to school by bike."], "speak": "1-Minute Challenge: Describe your morning, step by step.", "frames": ["First, I …", "Then I …", "After that, I …", "Finally, I …"], "bonus": "Say your routine FAST like a sports reporter 🎙️ ('And now she brushes her teeth!').", "morning_message": "Rise and shine! 🌞🐧\nDay 4: MY MORNING ⏰\nFun fact: you are doing English at 6am. That's a superpower most people don't have! 🦸‍♀️\nMagic words: wake up · brush my teeth · have breakfast\nSay the end sound: ge-T up, ea-T 👀\nOne more day to your first 5-day streak bonus! 🔥", "xp": 10, "minutes": 15}, {"day": 5, "date": "2026-12-25", "date_label": "Fri 25 Dec", "week": 1, "kind": "weekday", "theme": "Christmas Fun Day 🎄", "words": ["celebrate", "decorate", "gift"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 4. Bonus: BBC Learning English 'English in a Minute' (any one) if you have time.", "shadow": ["Merry Christmas!", "Today the streets are full of lights.", "Some people decorate a tree.", "Friends give small gifts to each other.", "My favourite part is the music."], "speak": "1-Minute Challenge: What do people in Vietnam do at Christmas? What do you do?", "frames": ["At Christmas, people …", "In my city, …", "My family / my friends and I …", "My favourite part is … because …"], "bonus": "Say 'Merry Christmas' to someone in English today and tell them one sentence about it 🎁", "morning_message": "MERRY CHRISTMAS! 🎄✨ Pip is wearing a Santa hat 🐧🎅\nDay 5: CHRISTMAS FUN\nToday you can earn your first STREAK BONUS: 5 days in a row = +10 XP 🔥🔥🔥🔥🔥\nMagic words: celebrate · decorate · gift\nPast tense secret: decorat-ED sounds like 'id' 🎁\nYour gift to yourself = 15 minutes. Let's go!", "xp": 20, "minutes": 15}, {"day": 6, "date": "2026-12-26", "date_label": "Sat 26 Dec", "week": 1, "kind": "weekend", "theme": "Weekend Quest: Food I Love 🍜", "words": ["delicious", "spicy", "meal", "menu"], "listen": "British Council LearnEnglish – A1 listening (learnenglish.britishcouncil.org/free-resources/listening/a1) → choose ONE lesson you like. Do the preparation task, listen, then Tasks 1 and 2. Write your score.", "shadow": ["My favourite food is phở.", "It's hot and delicious.", "I usually eat it for breakfast on Sunday.", "I don't like spicy food very much.", "What about you? What's your favourite food?"], "speak": "Role-play 'At a restaurant': Mom/Pip is the waiter. Order a meal, ask the price, say thank you.", "frames": ["Can I have …, please?", "How much is it?", "I'd like …", "Can I have the bill, please?"], "bonus": "SPEED WORDS: say as many food words as you can in 30 seconds. This is a new personal record! ⚡", "morning_message": "Weekend Quest unlocked! 🗺️🐧\nDay 6: FOOD I LOVE 🍜 (30 minutes today)\n1️⃣ Listening lesson + quiz\n2️⃣ Dictation: Mom reads 5 sentences, you write\n3️⃣ Shadowing\n4️⃣ Restaurant role-play\n5️⃣ ⚡ SPEED WORDS: food words in 30 seconds\nI'm hungry already 😋 +25 XP for completing the quest!", "xp": 25, "minutes": 30}, {"day": 7, "date": "2026-12-27", "date_label": "Sun 27 Dec", "week": 1, "kind": "boss", "theme": "🐉 BOSS BATTLE 1: The Sleepy Dragon", "words": ["(review the 15 words of week 1)"], "listen": "Warm-up: VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 5, OR one more British Council LearnEnglish – A1 listening (learnenglish.britishcouncil.org/free-resources/listening/a1) lesson.", "shadow": ["(No new script. Use any script from Days 2–6.)"], "speak": "Boss attack: 1-minute talk 'Introduce yourself AND your family'. Count the words. Beat your Day 1 number!", "frames": ["My name is …", "There are … people in my family.", "I like … because …", "On Sunday I usually …"], "bonus": "BOSS RULES: ① Dictation of 5 sentences from this week's scripts: 7/10 or more = hit! ② 1-minute talk beats Day 1 = hit! ③ Shadow 2 lines with eyes closed = hit! 3 hits = Dragon defeated 🐉💥", "morning_message": "⚠️ BOSS ALERT ⚠️ A Sleepy Dragon 🐉 is blocking the road to Week 2!\nTo defeat it you need 3 HITS:\n💥 Dictation 7/10\n💥 1-minute talk longer than Day 1\n💥 Shadow 2 lines with eyes closed\nWin = 🏰 Boss Slayer I badge + 15 XP. Pip believes in you! 🐧⚔️", "xp": 25, "minutes": 30}, {"day": 8, "date": "2026-12-28", "date_label": "Mon 28 Dec", "week": 2, "kind": "weekday", "theme": "My School 🏫", "words": ["subject", "timetable", "homework"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 6. Q: Who is in the story? What happens? Write 3 words you hear clearly.", "shadow": ["I'm in grade eight at ___ School.", "My favourite subject is art, because it's relaxing.", "I don't really like maths.", "It's difficult for me.", "We have a lot of homework every day."], "speak": "1-Minute Challenge: Do you like your school? Why or why not?", "frames": ["I'm in grade … at …", "My favourite subject is … because …", "I'm not very good at …", "After school, I …"], "bonus": "Stress game: clap the strong part: SUB-ject, HIS-to-ry, ma-the-MA-tics, ge-O-gra-phy 👏", "morning_message": "WEEK 2 STARTS NOW! 💬🐧 You defeated the dragon, so you are officially brave.\nDay 8: MY SCHOOL 🏫\nNew trick this week: WORD STRESS. One part of the word is LOUD: SUB-ject, HIS-to-ry 👏\nMagic words: subject · timetable · homework (sorry 😅)\n+10 XP. Let's keep that streak alive 🔥", "xp": 10, "minutes": 15}, {"day": 9, "date": "2026-12-29", "date_label": "Tue 29 Dec", "week": 2, "kind": "weekday", "theme": "Hobbies & Free Time 🎨", "words": ["hobby", "enjoy", "relax"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 7. Q: Who is in the story? What happens? Write 3 words you hear clearly.", "shadow": ["In my free time, I enjoy listening to music.", "I also like watching videos.", "Sometimes I draw pictures.", "I think drawing helps me relax.", "At the weekend, I go out with my friends."], "speak": "1-Minute Challenge: What do you do in your free time?", "frames": ["I enjoy + V-ing … (I enjoy drawing.)", "I'm really into …", "I usually … at the weekend.", "It makes me feel …"], "bonus": "Tongue twister ×3: 'This, that, these, those – the things I chose!' (tongue between teeth for 'th') 👅", "morning_message": "Hey hey! 🎨🐧 Day 9: HOBBIES\nSound of the day: TH 👅 – put your tongue between your teeth: this, that, the.\nMagic words: hobby · enjoy · relax\nPattern: I enjoy + ING ➡️ I enjoy drawing, I enjoy singing 🎤\nTell me your hobby today and I'll tell you mine (it's sliding on ice 🛷)", "xp": 10, "minutes": 15}, {"day": 10, "date": "2026-12-30", "date_label": "Wed 30 Dec", "week": 2, "kind": "weekday", "theme": "My Best Friend 👭", "words": ["kind", "funny", "share"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 8. Q: Who is in the story? What happens? Write 3 words you hear clearly.", "shadow": ["My best friend is ___.", "We are in the same class.", "She is kind and really funny.", "We share snacks and secrets.", "I think she's the best friend in the world."], "speak": "1-Minute Challenge: Describe your best friend.", "frames": ["My best friend is …", "We met when …", "She / He is … and …", "We like to … together.", "I like her / him because …"], "bonus": "Send a voice message in English to your best friend (just 2 sentences!) 💌", "morning_message": "Day 10!! 🎉🐧 That's HALF the journey!\nToday = 10-day streak bonus +10 XP if you finish 🔥🔥\nDay 10: MY BEST FRIEND 👭\nSound: TH again – think, three, birthday 👅\nMagic words: kind · funny · share\nBonus: send your best friend a 2-sentence English voice message 💌", "xp": 20, "minutes": 15}, {"day": 11, "date": "2026-12-31", "date_label": "Thu 31 Dec", "week": 2, "kind": "weekday", "theme": "Weather & Seasons ⛅", "words": ["sunny", "cloudy", "season"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 9. Q: Write 3 words you hear clearly.", "shadow": ["Today it's cold and cloudy.", "In my city, winter is cold and dry.", "Summer is very hot and sunny.", "My favourite season is autumn,", "because the weather is cool and nice."], "speak": "1-Minute Challenge: What's the weather like today? What's your favourite season and why?", "frames": ["Today it's …", "In my city, … is …", "My favourite season is … because …", "In summer / winter, I usually …"], "bonus": "S vs SH battle: see / she, sock / shock, sip / ship. Say each pair 3 times, fast! 🐍🤫", "morning_message": "Brrr! ❄️🐧 (Pip loves cold weather.)\nDay 11: WEATHER & SEASONS ⛅\nSound battle: S 🐍 vs SH 🤫 – see / she, sip / ship\nMagic words: sunny · cloudy · season\nLook out the window and tell me the weather in ONE English sentence 🌤️", "xp": 10, "minutes": 15}, {"day": 12, "date": "2027-01-01", "date_label": "Fri 01 Jan", "week": 2, "kind": "weekday", "theme": "New Year Goals 🎆", "words": ["goal", "improve", "promise"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 10. Bonus: listen to a 'Happy New Year' song in English and catch 3 words.", "shadow": ["Happy New Year!", "This year, I'm going to improve my English.", "I'm going to read more books.", "I'm going to sleep a bit earlier.", "I promise to try my best every day!"], "speak": "1-Minute Challenge: What are your goals for the new year?", "frames": ["This year, I'm going to …", "I want to …", "I'll try to …", "I promise to …"], "bonus": "Write your 3 goals on a sticky note in English and stick it on your mirror 🪞", "morning_message": "HAPPY NEW YEAR 2027!! 🎆🎉🐧\nNew year, new YOU. Day 12: NEW YEAR GOALS\nPattern: I'm going to + verb ➡️ I'm going to improve my English 💪\nMagic words: goal · improve · promise\nFun: you started this challenge LAST YEAR. Now you're a 2-year learner 😎", "xp": 10, "minutes": 15}, {"day": 13, "date": "2027-01-02", "date_label": "Sat 02 Jan", "week": 2, "kind": "weekend", "theme": "Weekend Quest: My Town 🏙️", "words": ["near", "opposite", "turn left", "next to"], "listen": "British Council LearnEnglish – A1 listening (learnenglish.britishcouncil.org/free-resources/listening/a1) or British Council LearnEnglish – A2 listening (learnenglish.britishcouncil.org/free-resources/listening/a2) → choose ONE lesson (try one about places or directions). Prep task, listen, Tasks 1 and 2.", "shadow": ["There's a big market near my house.", "The park is opposite my school.", "To get to the bookshop, go straight", "and turn left at the corner.", "It's next to the bakery."], "speak": "Role-play 'Help the tourist': Mom/Pip is a lost tourist. Give directions from your house to a place you know.", "frames": ["Go straight.", "Turn left / right at …", "It's next to / opposite / near …", "You can't miss it!"], "bonus": "SPEED WORDS: places in town in 30 seconds (school, park, market…). Beat your food record! ⚡", "morning_message": "Weekend Quest unlocked! 🗺️🐧\nDay 13: MY TOWN 🏙️ (30 minutes)\n1️⃣ Listening lesson + quiz\n2️⃣ Dictation\n3️⃣ Shadowing\n4️⃣ Role-play: help a lost tourist (me! I'm lost again 🐧❓)\n5️⃣ ⚡ SPEED WORDS: places in 30 seconds\n+25 XP. Can you beat your Day 6 speed record?", "xp": 25, "minutes": 30}, {"day": 14, "date": "2027-01-03", "date_label": "Sun 03 Jan", "week": 2, "kind": "boss", "theme": "🤖 BOSS BATTLE 2: The Thunder Robot", "words": ["(review the 15 words of week 2)"], "listen": "Warm-up: one British Council LearnEnglish – A2 listening (learnenglish.britishcouncil.org/free-resources/listening/a2) lesson (only Task 1).", "shadow": ["(No new script. Use any script from Days 8–13.)"], "speak": "Boss attack: 1-minute talk 'My school and my hobbies'. Beat your best record!", "frames": ["I'm in grade …", "My favourite subject is …", "In my free time, I enjoy …", "I'm going to …"], "bonus": "BOSS RULES: ① ROBOT EARS: read the Day 9 script into your phone's voice typing (English). 25+ of the 31 words typed correctly (80%) = hit! ② Dictation 8/10 = hit! ③ 1-minute talk sets a new record = hit! 3 hits = Robot defeated 🤖💥", "morning_message": "⚡ BOSS ALERT ⚡ The THUNDER ROBOT 🤖 only understands CLEAR English!\nYour 3 attacks:\n💥 ROBOT EARS: read a script to your phone's voice typing. The phone must understand 25+ words\n💥 Dictation 8/10\n💥 New 1-minute talk record\nWin = 🏰 Boss Slayer II + 15 XP. Beep boop, you got this 🐧🤖", "xp": 25, "minutes": 30}, {"day": 15, "date": "2027-01-04", "date_label": "Mon 04 Jan", "week": 3, "kind": "weekday", "theme": "Shopping 🛍️", "words": ["cheap", "expensive", "price"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 11. Q: What happens in the story? Tell it in 2 sentences.", "shadow": ["Excuse me, how much is this T-shirt?", "It's one hundred thousand dong.", "Hmm, that's a bit expensive.", "Do you have a cheaper one?", "Yes! This one is on sale."], "speak": "IELTS-style question: Do you like shopping? Where do you usually go? (Use A-R-E: Answer → Reason → Example.)", "frames": ["A: Yes, I do. / Not really.", "R: because …", "E: For example, last week I …"], "bonus": "Intonation game: ask 5 yes/no questions with your voice going UP ↗ ('Do you like it?' ↗)", "morning_message": "WEEK 3: LEVEL UP 🚀🐧 Final week, champion!\nDay 15 = 15-day streak bonus +10 XP 🔥🔥🔥\nToday: SHOPPING 🛍️\nNew IELTS trick: A-R-E\n🅰️ Answer ➡️ 🆁 Reason ➡️ 🅴 Example\nReal IELTS students use this. You are learning it in grade 8 😎\nMagic words: cheap · expensive · price", "xp": 20, "minutes": 15}, {"day": 16, "date": "2027-01-05", "date_label": "Tue 05 Jan", "week": 3, "kind": "weekday", "theme": "Health & Sport 🏸", "words": ["healthy", "exercise", "a lot of"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 12. Q: Write 3 words you hear clearly.", "shadow": ["I want to be healthy and strong.", "I try to drink a lot of water.", "I play badminton twice a week.", "I should go to bed earlier,", "but it's hard!"], "speak": "IELTS-style question: Do you do any sport? Is it important to be healthy? (A-R-E)", "frames": ["A: Yes, I play … / Not really, but …", "R: because it helps me …", "E: For example, …"], "bonus": "Linking practice: a-lot-of → 'alotta', want-to → 'wanna' (only in speaking!). Say each 5 times 🔗", "morning_message": "Good morning, athlete! 🏸🐧\nDay 16: HEALTH & SPORT\nSound trick: LINKING 🔗 words hold hands: a lot of ➡️ 'a-lo-tof'\nMagic words: healthy · exercise · a lot of\nUse A-R-E today: Answer, Reason, Example. You're getting so good at this!", "xp": 10, "minutes": 15}, {"day": 17, "date": "2027-01-06", "date_label": "Wed 06 Jan", "week": 3, "kind": "weekday", "theme": "Technology 📱", "words": ["app", "online", "use … to …"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 13. Q: Tell the story to Mom in 3 English sentences.", "shadow": ["I use my phone every day.", "I use it to chat with friends and watch videos.", "Sometimes I use apps to learn English.", "But I try not to use it too much", "at night."], "speak": "IELTS-style question: How do you use technology every day? (A-R-E)", "frames": ["I use my phone / laptop to …", "It's useful because …", "For example, …", "But sometimes …"], "bonus": "Record your 1-minute talk and listen back. Count how many times you say 'ummm'. Next time, fewer! 🤐", "morning_message": "Beep beep 📱🐧 Day 17: TECHNOLOGY\nFun fact: you're reading this on a phone, so you're already an expert 😄\nPattern: I use … to … ➡️ I use my phone to learn English\nMagic words: app · online · use…to\nChallenge: count your 'ummm's today. Fewer ummms = more points! 🤐", "xp": 10, "minutes": 15}, {"day": 18, "date": "2027-01-07", "date_label": "Thu 07 Jan", "week": 3, "kind": "weekday", "theme": "Animals 🐱", "words": ["pet", "cute", "take care of"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 14. Q: What is one new word you learned?", "shadow": ["I love animals, especially cats.", "Cats are cute and quiet.", "I don't have a pet now,", "but I want to have one.", "If I get a cat, I'll call her Mochi."], "speak": "IELTS-style question: Do you like animals? Which animal is your favourite? (A-R-E)", "frames": ["My favourite animal is …", "because …", "For example, …", "If I get a pet, I'll …"], "bonus": "Describe an animal in 3 sentences WITHOUT saying its name. Can Pip/Mom guess? 🕵️‍♀️", "morning_message": "Day 18! 🐱🐧 (Pip is a penguin, so obviously penguins are the best animal 😤)\nToday: ANIMALS\nMagic words: pet · cute · take care of\nGame: describe an animal without saying its name. I'll guess! 🕵️‍♀️\nOnly 2 days to the FINAL CHECK. You're so close!", "xp": 10, "minutes": 15}, {"day": 19, "date": "2027-01-08", "date_label": "Fri 08 Jan", "week": 3, "kind": "weekday", "theme": "Dreams & Future ✨", "words": ["future", "dream", "become"], "listen": "VOA Let's Learn English – Level 1 (learningenglish.voanews.com, or the mirror at manythings.org/voa/lessons/1) → Lesson 15. Q: Write 2 sentences about the story.", "shadow": ["In the future, I want to become a designer.", "I want to travel around the world.", "To make my dream come true,", "I need to study hard and speak English well.", "I believe I can do it!"], "speak": "IELTS-style question: What do you want to do in the future? Why? (A-R-E)", "frames": ["In the future, I want to become …", "because …", "To do that, I need to …", "I believe …"], "bonus": "Sentence stress: make the KEY words loud: 'I WANT to become a DESIGNER.' 📢", "morning_message": "Day 19 ✨🐧 The night before the big day!\nToday: DREAMS & FUTURE\nThink about this: 20 days ago, could you talk for 1 minute? Look at you now! 🥹\nMagic words: future · dream · become\nTomorrow = FINAL CHECK 👑 Sleep early tonight, champion!", "xp": 10, "minutes": 15}, {"day": 20, "date": "2027-01-09", "date_label": "Sat 09 Jan", "week": 3, "kind": "final", "theme": "👑 FINAL CHECK + Champion Ceremony", "words": [], "listen": "Final Check Part A (exactly the same test as Day 1).", "shadow": [], "speak": "Final Check Part B: same read-aloud, same 3 questions, same 1-minute talk. RECORD IT. Then play the Day 1 and Day 20 recordings one after the other. 🎧", "frames": [], "bonus": "Ceremony: fill in the Before/After table, print the certificate, pick a reward, choose your Season 2 goal.", "morning_message": "👑 FINAL DAY 👑 🐧🎺\nDay 20: the FINAL CHECK + CHAMPION CEREMONY (30 minutes)\n1️⃣ Same test as Day 1\n2️⃣ Play your Day 1 recording… then your Day 20 recording 🎧 (get ready to be shocked 😲)\n3️⃣ Compare scores and claim your 💎 20-Day Champion badge\nWhatever the score: you showed up 20 mornings at 6am. That is ELITE. I'm SO proud of you! 🥹💖", "xp": 30, "minutes": 30}], "levels": [{"level": 1, "name": "Sleepy Egg 🥚", "xp": 0}, {"level": 2, "name": "Tiny Chick 🐣", "xp": 30}, {"level": 3, "name": "Brave Bird 🐤", "xp": 70}, {"level": 4, "name": "Chatty Parrot 🦜", "xp": 120}, {"level": 5, "name": "Smart Owl 🦉", "xp": 180}, {"level": 6, "name": "Swift Dolphin 🐬", "xp": 250}, {"level": 7, "name": "Clever Fox 🦊", "xp": 330}, {"level": 8, "name": "Bold Tiger 🐯", "xp": 420}, {"level": 9, "name": "Star Speaker 🌟", "xp": 520}, {"level": 10, "name": "English Queen 👑", "xp": 630}], "badges": [{"name": "🔥 First Flame", "how": "Finish Day 1 (the Level Check)."}, {"name": "🌅 Early Bird", "how": "5 days in a row done before 6:30am."}, {"name": "🎧 Sharp Ears", "how": "Score 9/10 or more on any dictation."}, {"name": "🦜 Echo Master", "how": "Shadow a whole 5-line script with no mistakes, eyes closed."}, {"name": "🗣️ Chatterbox", "how": "Say 80+ words in a 1-minute talk."}, {"name": "⚡ Record Breaker", "how": "Break any personal record 3 times."}, {"name": "🏰 Boss Slayer I", "how": "Defeat the Sleepy Dragon (Day 7)."}, {"name": "🤖 Boss Slayer II", "how": "Defeat the Thunder Robot (Day 14)."}, {"name": "💪 Comeback Kid", "how": "Miss a day, then come back and do the next 3 days. Never quitting is a skill!"}, {"name": "💎 20-Day Champion", "how": "Finish the Final Check on Day 20."}], "weeks": {"1": ["Week 1 · Hello World 🌏", "Ending sounds: say the last sound of every word (likes, lives, gets, eat, want). Vietnamese speakers often drop them."], "2": ["Week 2 · Talk More 💬", "Word stress + the 'th' and 'sh' sounds (SUB-ject, HIS-to-ry, think, this, she)."], "3": ["Week 3 · Level Up 🚀", "Linking and intonation (a-lot-of, Do you…? ↗, What…? ↘) + the A-R-E answer trick for IELTS: Answer → Reason → Example."]}};
+const KEY = "pipQuest.v1";
+const RECS = [["talk","🗣️ 1-minute talk","words"],["dict","🎧 Dictation","/10"],["speed","⚡ Speed words","in 30s"],["robot","🤖 Robot Ears","%"]];
+const BASE = {check:20,weekday:10,weekend:25,boss:25,final:30};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+function blank(){return {name:"", start:C.start, days:{}, records:0, checks:{}};}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch(e) { S = blank(); }
+S.days ||= {}; S.checks ||= {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+
+const localISO = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parseDay = iso => { const [y,m,d] = iso.split("-").map(Number); return new Date(y, m-1, d); };
+function dayDate(n){ const d = parseDay(S.start); d.setDate(d.getDate()+n-1); return d; }
+function todayN(){ return Math.floor((parseDay(localISO(new Date())) - parseDay(S.start)) / 864e5) + 1; }
+const isWeekend = n => [0,6].includes(dayDate(n).getDay());
+const st = n => S.days[n] ||= {steps:[]};
+
+function totalXP(){ return Object.values(S.days).reduce((a,d)=>a+(d.xp||0),0); }
+function levelOf(xp){ let L = C.levels[0]; for (const l of C.levels) if (xp >= l.xp) L = l; return L; }
+function streakAt(upto){
+  let s = 0; const t = todayN();
+  for (let n = 1; n <= Math.min(upto, 20); n++){
+    const d = S.days[n] || {};
+    if (d.done) s++; else if (d.frozen) {} else if (n < t) s = 0;
+  }
+  return s;
+}
+function best(key, before){ let m = null; for (let n = 1; n < before; n++){ const v = S.days[n]?.[key]; if (S.days[n]?.done && typeof v === "number") m = m === null ? v : Math.max(m, v); } return m; }
+function bestAll(key){ return best(key, 21); }
+
+function badges(){
+  const got = new Set(); const D = n => S.days[n] || {};
+  if (D(1).done) got.add(0);
+  let run = 0; for (let n = 1; n <= 20; n++){ const d = D(n); if (d.done && d.early) { run++; if (run >= 5) got.add(1); } else if (!d.frozen) run = 0; }
+  if (Object.values(S.days).some(d => d.done && d.dict >= 9)) got.add(2);
+  if (Object.values(S.days).some(d => d.done && d.echo)) got.add(3);
+  if (Object.values(S.days).some(d => d.done && d.talk >= 80)) got.add(4);
+  if ((S.records||0) >= 3) got.add(5);
+  if (D(7).boss) got.add(6);
+  if (D(14).boss) got.add(7);
+  for (let n = 2; n <= 18; n++){ const m = D(n-1); if (!m.done && !m.frozen && n-1 < todayN() && D(n).done && D(n+1).done && D(n+2).done) got.add(8); }
+  if (D(20).done) got.add(9);
+  return got;
+}
+
+let sel = Math.min(Math.max(todayN(), 1), 20);
+
+function renderTop(){
+  const xp = totalXP(), L = levelOf(xp), N = C.levels.find(l => l.xp > xp);
+  $("pname").textContent = S.name ? "Player: " + S.name : "Player: (add a name in Parent corner)";
+  const f = d => d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  $("dates").textContent = f(dayDate(1)) + " to " + f(dayDate(20));
+  $("sxp").textContent = xp;
+  $("sstreak").textContent = streakAt(Math.min(todayN(),20));
+  $("sdone").textContent = Object.values(S.days).filter(d => d.done).length;
+  $("lvlnow").textContent = "Level " + L.level + ": " + L.name;
+  $("lvlnext").textContent = N ? (N.xp - xp) + " XP to Level " + N.level : "MAX LEVEL 👑";
+  $("xpfill").style.width = N ? Math.round((xp - L.xp) / (N.xp - L.xp) * 100) + "%" : "100%";
+  const t = todayN(); const day = C.days[Math.min(Math.max(t,1),20)-1];
+  $("bubble").textContent = t < 1 ? "Hi! I'm Pip 🐧, your English buddy.\nOur quest starts in " + (1 - t) + " day" + (t === 0 ? "" : "s") + ". Get ready, champion! 💪\nYou can look at Day 1 below already."
+    : t > 20 ? "WE DID IT! 👑 20 days of English.\nYou are a real champion. Ready for Season 2? 🐧💖"
+    : day.morning_message;
+}
+
+function renderPath(){
+  const t = todayN();
+  $("path").innerHTML = C.days.map(d => {
+    const s = S.days[d.day] || {};
+    const cls = ["dot", isWeekend(d.day) ? "w" : "", s.done ? "done" : s.frozen ? "frozen" : d.day < t ? "missed" : "", d.day === t ? "today" : "", d.day === sel ? "sel" : ""].join(" ");
+    const icon = d.kind === "boss" ? (d.day === 7 ? "🐉" : "🤖") : d.kind === "final" ? "👑" : d.kind === "check" ? "🎯" : d.day;
+    return `<button class="${cls}" data-day="${d.day}" aria-label="Day ${d.day}">${icon}</button>`;
+  }).join("");
+}
+
+function stepsFor(d){
+  if (d.kind === "check" || d.kind === "final") return [
+    ["🎧 Listening test", `<p>${esc(d.listen)}</p><p class="small">Open the <b>Starting and Final Check</b> file. Mom plays the dictation and the story about Mai.</p>`],
+    ["🗣️ Speaking test", `<p>${esc(d.speak)}</p>`],
+    ["📝 Scores", checkBox(d)]];
+  const list = [];
+  if (d.words.length) list.push(["✨ Magic words", `<p>Tap a word to hear it. Say each one 3 times.</p><div class="words">${d.words.map(w => `<button class="word say" data-say="${esc(w.replace(/[()…]/g,""))}">${esc(w)}</button>`).join("")}</div>`]);
+  list.push(["🎧 Listen", `<p>${esc(d.listen)}</p><div class="row">${linksFor(d)}</div>`]);
+  const lines = d.shadow.filter(l => !l.startsWith("("));
+  list.push(["🦜 Shadow", lines.length
+    ? `<p>Listen, then speak <b>at the same time</b> as Pip. Do it 3 times, the last time without looking.</p>
+       <div class="script">${lines.map(l => `<div class="line"><button class="say" data-say="${esc(l.replace(/_+/g,"something"))}">▶</button><span>${esc(l)}</span></div>`).join("")}</div>
+       <div class="row"><button class="sun say" data-say="${esc(lines.join(" ").replace(/_+/g,"something"))}">▶ Play all</button><button class="ghost" id="slow">🐢 Slow: ${slow ? "on" : "off"}</button></div>
+       <label class="row small"><input type="checkbox" id="echo" style="width:auto" ${st(d.day).echo ? "checked" : ""}> I said all 5 lines with my eyes closed (🦜 Echo Master)</label>`
+    : `<p>${esc(d.shadow[0])}</p>`]);
+  list.push(["🗣️ Speak", `<p><b>${esc(d.speak)}</b></p>${d.frames.length ? `<p class="frames">${d.frames.map(esc).join(" · ")}</p>` : ""}
+     <div class="row"><span class="timer" id="tm">60</span><button class="coral" id="go60">Start 1 minute</button><button class="ghost" id="go30">⚡ 30 seconds</button></div>
+     <p class="small">Tip: tap the box, press the 🎤 on your keyboard and talk in English. Pip counts your words.</p>
+     <textarea id="talktext" rows="3" placeholder="Voice-type your 1-minute talk here">${esc(st(d.day).text || "")}</textarea>
+     <div class="small" id="wc"></div>
+     <div class="row small">🎯 ${esc(d.bonus)}</div>`]);
+  list.push(["📝 My numbers", `<div class="nums">${RECS.map(([k,n,u]) => `<div><label for="n_${k}">${n} (${u})</label><input id="n_${k}" type="number" inputmode="numeric" min="0" max="${k==="dict"?10:k==="robot"?100:300}" value="${st(d.day)[k] ?? ""}"></div>`).join("")}</div>
+     <p class="small">Fill in what you did today. Empty is OK. A new best = ⚡ +5 XP.</p>`]);
+  return list;
+}
+function linksFor(d){
+  const L = [];
+  if (d.listen.includes("VOA")) L.push(["VOA lessons","https://learningenglish.voanews.com/p/5644.html"]);
+  if (d.listen.includes("A1")) L.push(["British Council A1","https://learnenglish.britishcouncil.org/free-resources/listening/a1"]);
+  if (d.listen.includes("A2")) L.push(["British Council A2","https://learnenglish.britishcouncil.org/free-resources/listening/a2"]);
+  return L.map(([t,u]) => `<a class="tag" href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join(" ");
+}
+function checkBox(d){
+  const k = d.day === 1 ? "d1" : "d20", c = S.checks[k] || {};
+  const other = S.checks[k === "d1" ? "d20" : "d1"];
+  return `<div class="nums">
+    <div><label for="c_l">Listening (/20)</label><input id="c_l" type="number" min="0" max="20" value="${c.l ?? ""}"></div>
+    <div><label for="c_s">Speaking (/20)</label><input id="c_s" type="number" min="0" max="20" value="${c.s ?? ""}"></div>
+    <div><label for="c_w">1-min talk (words)</label><input id="c_w" type="number" min="0" value="${c.w ?? ""}"></div>
+    <div><label for="c_r">Robot Ears (/50)</label><input id="c_r" type="number" min="0" max="50" value="${c.r ?? ""}"></div></div>
+    <p id="rank" class="small"></p>${d.kind === "final" && other ? `<p class="small">Day 1: Power Score ${(other.l||0)+(other.s||0)}/40 · ${other.w ?? "-"} words · Robot Ears ${other.r ?? "-"}/50</p>` : ""}`;
+}
+const rankOf = p => p >= 35 ? "💎 Diamond" : p >= 29 ? "🏆 Platinum" : p >= 21 ? "🥇 Gold" : p >= 11 ? "🥈 Silver" : "🥉 Bronze";
+
+let slow = false, timer = null;
+
+function renderMission(){
+  const d = C.days[sel-1], s = st(d.day), t = todayN();
+  const steps = stepsFor(d);
+  const kindTag = d.kind === "boss" ? `<span class="tag coral">Boss battle</span>` : d.minutes === 30 ? `<span class="tag sun">Weekend quest · 30 min</span>` : `<span class="tag">15 min</span>`;
+  const dd = dayDate(d.day).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  let foot;
+  const allTicked = steps.every((_,i) => s.steps[i]);
+  if (s.done) foot = `<div class="done-msg">✅ Mission complete! +${s.xp} XP. See you tomorrow, superstar! 🐧💖</div>`;
+  else if (s.frozen) foot = `<div class="lock">🧊 Streak Freeze used on this day. Your streak is safe.</div>`;
+  else if (d.day > t) foot = `<div class="lock">🔒 This mission opens on ${esc(dd)}. You can look, but you can't finish it yet.</div>`;
+  else if (d.day < t) foot = `<div class="lock">This day has passed. No worries, champions miss days too! Do today's mission and go for the 💪 Comeback Kid badge.</div>`;
+  else foot = `<div class="row"><button class="sun" id="finish" ${allTicked ? "" : "disabled"}>Complete mission ⭐ +${BASE[d.kind]} XP</button><button class="ghost" id="freeze">🧊 Use streak freeze</button></div>${allTicked ? "" : `<p class="small">Tick all ${steps.length} steps to finish.</p>`}`;
+  $("mission").innerHTML = `<div class="mhead"><h2>Day ${d.day}: ${esc(d.theme)}</h2>${kindTag}</div>
+    <p class="small">${esc(dd)}${d.week ? " · " + esc(C.weeks[d.week][0]) : ""}</p>
+    ${d.kind === "boss" ? `<div class="boss"><b>Boss rules:</b> ${esc(d.bonus)}<label class="row"><input type="checkbox" id="bosswin" style="width:auto" ${s.bosswin ? "checked" : ""}> I got all 3 hits! (+15 XP)</label></div>` : ""}
+    ${d.week && d.kind !== "boss" && d.kind !== "check" && d.kind !== "final" ? `<p class="small">🔊 Sound focus: ${esc(C.weeks[d.week][1])}</p>` : ""}
+    ${steps.map(([h,b],i) => `<div class="step"><button class="chk ${s.steps[i] ? "on" : ""}" data-step="${i}" aria-label="Tick ${esc(h)}">✓</button><div><h3>${h}</h3>${b}</div></div>`).join("")}
+    ${foot}`;
+  wordCount(); rankUpdate();
+}
+function wordCount(){ const ta = $("talktext"); if (!ta) return; const n = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; $("wc").textContent = n ? `🗣️ ${n} words` : ""; }
+function rankUpdate(){ const r = $("rank"); if (!r) return; const l = +$("c_l").value || 0, s2 = +$("c_s").value || 0; r.textContent = ($("c_l").value || $("c_s").value) ? `⭐ English Power Score: ${l+s2}/40 · ${rankOf(l+s2)}` : ""; }
+
+function renderSide(){
+  $("records").innerHTML = RECS.map(([k,n,u]) => { const b = bestAll(k); return `<span>${n}</span><b>${b ?? "-"}</b>`; }).join("") + `<span>⚡ Records broken</span><b>${S.records||0}</b>`;
+  const got = badges();
+  $("badges").innerHTML = C.badges.map((b,i) => { const [e,...r] = b.name.split(" "); return `<div class="badge ${got.has(i) ? "got" : ""}" title="${esc(b.how)}"><span class="e">${e}</span>${esc(r.join(" "))}</div>`; }).join("");
+  const xp = totalXP(), L = levelOf(xp);
+  $("lmap").innerHTML = C.levels.slice().reverse().map(l => `<div class="lrow ${xp >= l.xp ? "got" : ""} ${l.level === L.level ? "cur" : ""}"><span class="n">${l.level}</span><span>${esc(l.name)}</span><span class="small">${l.xp} XP</span></div>`).join("");
+}
+function renderAll(){ renderTop(); renderPath(); renderMission(); renderSide(); }
+
+function speak(text){
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = slow ? 0.6 : 0.9;
+    const v = speechSynthesis.getVoices().find(v => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|jenny/i.test(v.name)) || speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+    if (v) u.voice = v; speechSynthesis.speak(u); } catch(e) {}
+}
+function startTimer(sec){ clearInterval(timer); let left = sec; $("tm").textContent = left;
+  timer = setInterval(() => { left--; const el = $("tm"); if (!el) return clearInterval(timer); el.textContent = left; if (left <= 0){ clearInterval(timer); el.textContent = "⏰"; } }, 1000); }
+
+function popup(html){ $("mbody").innerHTML = html; $("modal").classList.add("on");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (let i = 0; i < 40; i++){ const c = document.createElement("i"); c.className = "conf"; c.style.left = Math.random()*100 + "vw"; c.style.background = ["#ffc23c","#ff5d73","#2bc48a","#4aa8ff"][i%4]; c.style.animationDelay = Math.random()*.6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 3000); }
+  $("mclose").focus(); }
+
+function finish(){
+  const d = C.days[sel-1], s = st(d.day), before = levelOf(totalXP()), badgesBefore = badges();
+  if (d.kind === "check" || d.kind === "final"){ const c = S.checks[d.day === 1 ? "d1" : "d20"] || {}; if (typeof c.w === "number") s.talk = c.w; if (typeof c.r === "number") s.robot = c.r*2; }
+  let xp = BASE[d.kind], notes = [`✅ Mission complete! +${BASE[d.kind]} XP`];
+  let broke = 0;
+  for (const [k,n] of RECS){ const v = s[k]; const b = best(k, d.day); if (typeof v === "number" && b !== null && v > b){ broke++; notes.push(`⚡ NEW RECORD! ${n}: ${b} ➡️ ${v} (+5 XP)`); } }
+  xp += broke*5; S.records = (S.records||0) + broke;
+  if (d.kind === "boss" && s.bosswin){ xp += 15; s.boss = true; notes.push("⚔️ BOSS DEFEATED! +15 XP"); }
+  s.done = true; s.at = Date.now(); s.early = new Date().getHours()*60 + new Date().getMinutes() <= 390;
+  if ([5,10,15,20].includes(d.day)){ let ok = true; for (let n = 1; n < d.day; n++) if (!S.days[n]?.done && !S.days[n]?.frozen) ok = false; if (ok){ xp += 10; notes.push(`🔥 ${d.day}-DAY STREAK BONUS! +10 XP`); } }
+  s.xp = xp; save();
+  const after = levelOf(totalXP()); const nb = [...badges()].filter(i => !badgesBefore.has(i)).map(i => C.badges[i].name);
+  let html = `<h2>${after.level > before.level ? "LEVEL UP! 🎺" : "Amazing! 🎉"}</h2>`;
+  if (after.level > before.level) html += `<p><b>You are now Level ${after.level}: ${esc(after.name)}</b></p>`;
+  html += notes.map(n => `<p>${esc(n)}</p>`).join("");
+  if (nb.length) html += `<p><b>🎖️ New badge: ${nb.map(esc).join(", ")}</b></p>`;
+  html += `<p>🔥 Streak: ${streakAt(d.day)} days</p>`;
+  popup(html); renderAll();
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.day){ sel = +b.dataset.day; renderAll(); $("mission").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if (b.classList.contains("say")) return speak(b.dataset.say);
+  if (b.dataset.step !== undefined){ const s = st(sel); s.steps[+b.dataset.step] = !s.steps[+b.dataset.step]; save(); renderMission(); return; }
+  switch (b.id){
+    case "slow": slow = !slow; b.textContent = "🐢 Slow: " + (slow ? "on" : "off"); break;
+    case "go60": startTimer(60); break;
+    case "go30": startTimer(30); break;
+    case "finish": finish(); break;
+    case "freeze": {
+      const w = C.days[sel-1].week; const used = Object.entries(S.days).some(([n,x]) => x.frozen && C.days[n-1].week === w);
+      if (used) popup(`<h2>🧊 Oops</h2><p>You already used this week's freeze. Try a 5-minute mini mission instead: just the 1-minute talk! 💪</p>`);
+      else { st(sel).frozen = true; save(); popup(`<h2>🧊 Freeze on!</h2><p>Your 🔥 streak is safe today. Rest well, see you tomorrow!</p>`); renderAll(); }
+      break; }
+    case "mclose": $("modal").classList.remove("on"); break;
+    case "savecfg": S.name = $("iname").value.trim(); if ($("istart").value) S.start = $("istart").value; save(); sel = Math.min(Math.max(todayN(),1),20); renderAll(); break;
+    case "copyb": { const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $("backup").value = code;
+      navigator.clipboard?.writeText(code).then(() => $("bmsg").textContent = "Copied! Keep it in Notes or Zalo.", () => $("bmsg").textContent = "Select the code and copy it."); break; }
+    case "restore": try { S = JSON.parse(decodeURIComponent(escape(atob($("backup").value.trim())))); S.days ||= {}; S.checks ||= {}; save(); $("bmsg").textContent = "Restored ✅"; renderAll(); } catch(err) { $("bmsg").textContent = "That code didn't work."; } break;
+    case "reset": popup(`<h2>Delete everything?</h2><p>All XP, badges and records in this browser will be gone.</p><div class="row" style="justify-content:center"><button class="coral" id="reallyreset">Yes, delete</button></div>`); break;
+    case "reallyreset": S = blank(); save(); $("modal").classList.remove("on"); sel = 1; renderAll(); fillCfg(); break;
+  }
+});
+document.addEventListener("input", e => {
+  const el = e.target, s = st(sel);
+  if (el.id === "talktext"){ s.text = el.value; wordCount(); const n = el.value.trim() ? el.value.trim().split(/\s+/).length : 0; if (n && !s.done){ s.talk = n; const inp = $("n_talk"); if (inp) inp.value = n; } save(); }
+  else if (el.id?.startsWith("n_") && !s.done){ const k = el.id.slice(2); s[k] = el.value === "" ? undefined : +el.value; save(); }
+  else if (el.id?.startsWith("c_")){ const k = sel === 1 ? "d1" : "d20"; (S.checks[k] ||= {})[el.id.slice(2)] = el.value === "" ? undefined : +el.value; save(); rankUpdate(); }
+});
+document.addEventListener("change", e => {
+  const s = st(sel);
+  if (e.target.id === "echo"){ s.echo = e.target.checked; save(); }
+  if (e.target.id === "bosswin" && !s.done){ s.bosswin = e.target.checked; save(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("modal").classList.remove("on"); });
+function fillCfg(){ $("iname").value = S.name || ""; $("istart").value = S.start; }
+document.querySelector(".mbox .pip").innerHTML = document.querySelector(".top .pip").innerHTML;
+fillCfg(); renderAll();
+try { speechSynthesis.getVoices(); } catch(e) {}
+}
+</script>
+</body>
+</html>
